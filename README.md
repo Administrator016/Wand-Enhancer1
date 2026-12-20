@@ -11,9 +11,6 @@
 > 
 > https://github.com/tweak-for-me/impulse 
 
-> [!WARNING]
-> **DMCA notice.** On 2026-11-10 GitHub received a DMCA takedown notice for several files of this repository. The files named in the notice were removed from the repository and its history, so the project does not build from this repository at the moment.
-
 An open-source tool that extends the local client-side configuration of the Wand app and improves its UX.
 
 > **This project has no official downloads and no official video tutorials.** GitHub releases contain notes only, never `.exe` files. Scammers use the project's name for fake tutorials and put malware or password stealers in the video descriptions. An executable or archive from a video, a website or a mirror did not come from this project, and we are not responsible for it. The only official source is this repository. Look-alike forks and accounts are not ours.
