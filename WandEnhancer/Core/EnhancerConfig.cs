@@ -153,17 +153,43 @@ namespace WandEnhancer.Core
 
         private static JsEdit[] LocateAccountReducer(JsCursor js)
         {
-            int anchor = js.IndexOf("\"ACTION_SET_ACCOUNT\"");
-            var reducer = anchor < 0 ? null : js.FindFunctionAfter(anchor);
-            if (reducer == null)
+            // Wand 12.81.0 keeps the action constant and the reducer map apart:
+            //   h="ACTION_SET_ACCOUNT", ... {[o]:r, ..., [h]:function(t,e){return{...t,account:e}}}
+            // The first function after the constant is then another reducer, so resolve the
+            // alias that owns the constant and look up its computed key in the reducer map.
+            var positions = new List<int>();
+            var definition = Regex.Match(js.Text, @"(?<alias>[A-Za-z_$][\w$]*)\s*=\s*""ACTION_SET_ACCOUNT""");
+            if (definition.Success)
             {
-                return null;
+                var alias = Regex.Escape(definition.Groups["alias"].Value);
+                var keyed = new Regex(@"\[\s*(?:" + alias + @"|['""]ACTION_SET_ACCOUNT['""])\s*\]\s*:\s*function\b");
+                for (var match = keyed.Match(js.Text, definition.Index + definition.Length); match.Success; match = match.NextMatch())
+                {
+                    positions.Add(match.Index);
+                }
             }
 
-            // ${account} is a regex back-reference, not a PatchPayload placeholder.
-            return Edits(reducer.ReplaceInBody(
-                @"account:\s*(?<account>[\w$]+)",
-                PatchPayload.Load("pro-account-reducer")));
+            int anchor = js.IndexOf("\"ACTION_SET_ACCOUNT\"");
+            if (anchor >= 0)
+            {
+                positions.Add(anchor);
+            }
+
+            foreach (var position in positions)
+            {
+                var reducer = js.FindFunctionAfter(position);
+                if (reducer == null || !Regex.IsMatch(reducer.Body, @"account:\s*(?<account>[\w$]+)"))
+                {
+                    continue;
+                }
+
+                // ${account} is a regex back-reference, not a PatchPayload placeholder.
+                return Edits(reducer.ReplaceInBody(
+                    @"account:\s*(?<account>[\w$]+)",
+                    PatchPayload.Load("pro-account-reducer")));
+            }
+
+            return null;
         }
 
         private static JsEdit[] LocateUpdateHandler(JsCursor js)
